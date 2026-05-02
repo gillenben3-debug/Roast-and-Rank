@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roast & Rank — Coffee Rankings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0c0b08;
+      --bg2:        #111008;
+      --bg3:        #181409;
+      --border:     #2a2312;
+      --border2:    #352d18;
+      --gold:       #c8903a;
+      --gold-dim:   #8a6028;
+      --gold-faint: #3a2f18;
+      --cream:      #f0e8d5;
+      --cream-dim:  #b8a880;
+      --cream-faint:#5a4e35;
+      --green:      #4ade80;
+      --yellow:     #facc15;
+      --red:        #f87171;
+    }
+
+    html, body { height: 100%; background: var(--bg); color: var(--cream); font-family: 'DM Mono', monospace; overflow: hidden; }
+
+    #app { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* HEADER */
+    #header {
+      position: relative;
+      background: linear-gradient(160deg, #1c1508 0%, #251b08 45%, #1a1206 100%);
+      border-bottom: 1px solid var(--border2);
+      padding: 18px 28px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    #header::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 15% 50%, rgba(200,144,58,0.1) 0%, transparent 55%),
+                  radial-gradient(ellipse at 85% 50%, rgba(200,144,58,0.07) 0%, transparent 55%);
+      pointer-events: none;
+    }
+    #header-left { position: relative; }
+    .header-eyebrow { font-size: 9px; letter-spacing: 7px; color: var(--gold-dim); text-transform: uppercase; margin-bottom: 3px; }
+    h1 { font-family: 'Playfair Display', Georgia, serif; font-weight: 400; font-size: clamp(28px, 4vw, 44px); letter-spacing: -0.5px; color: var(--cream); line-height: 1; }
+    h1 em { font-style: italic; color: var(--gold); }
+    .header-sub { margin-top: 5px; font-size: 10px; color: var(--cream-faint); letter-spacing: 2px; }
+    /* HAMBURGER + NAV MENU */
+    #hamburger-btn { background: transparent; border: 1px solid var(--border2) !important; color: var(--cream-faint); border-radius: 6px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; padding: 0; position: relative; }
+    #hamburger-btn:hover { border-color: var(--gold-dim) !important; color: var(--cream); }
+    #hamburger-btn.signed-in { border-color: var(--gold-dim) !important; color: var(--gold); background: rgba(200,144,58,0.1); }
+    #nav-menu { position: fixed; top: 72px; right: 20px; background: #1a1508; border: 1px solid var(--border2); border-radius: 8px; min-width: 190px; box-shadow: 0 12px 40px rgba(0,0,0,0.7); z-index: 10000; overflow: hidden; display: none; }
+    #nav-menu.open { display: block; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 13px 16px; font-size: 12px; color: var(--cream-dim); cursor: pointer; transition: background 0.12s; letter-spacing: 0.5px; }
+    .nav-item:hover { background: #251f0e; color: var(--cream); }
+    .nav-item.active { color: var(--gold); }
+    .nav-divider { border: none; border-top: 1px solid var(--border); margin: 0; }
+    /* CTRL SELECT */
+    .ctrl-select { background: transparent; color: var(--gold-dim); border: 1px solid var(--border) !important; border-radius: 3px; padding: 4px 28px 4px 10px; font-family: 'DM Mono', monospace; font-size: 11px; outline: none; cursor: pointer; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238a6028'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; }
+    .ctrl-select option { background: #1a1508; color: var(--cream); }
+    /* RADIUS MODAL */
+    #radius-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 9999; align-items: center; justify-content: center; }
+    #radius-overlay.open { display: flex; }
+    #radius-modal { background: #18140a; border: 1px solid var(--border2); border-radius: 10px; padding: 32px 28px; width: 320px; max-width: 95vw; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.7); }
+    .radius-value { font-family: 'Playfair Display', serif; font-size: 36px; font-style: italic; color: var(--gold); text-align: center; margin: 16px 0 4px; }
+    .radius-unit { font-size: 10px; color: var(--cream-faint); letter-spacing: 3px; text-align: center; margin-bottom: 20px; }
+    #radius-slider { width: 100%; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; outline: none; cursor: pointer; margin-bottom: 8px; background: linear-gradient(to right, var(--gold) 0%, var(--gold) var(--r-fill,28%), var(--border2) var(--r-fill,28%), var(--border2) 100%); }
+    #radius-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--gold); cursor: pointer; border: 2px solid #0c0b08; box-shadow: 0 0 6px rgba(200,144,58,0.5); }
+
+    /* CONTROLS */
+    #controls {
+      padding: 7px 20px; border-bottom: 1px solid var(--border);
+      background: var(--bg2); display: flex;
+      align-items: center; justify-content: space-between; flex-shrink: 0; gap: 8px;
+    }
+    .ctrl-groups { display: flex; gap: 0; align-items: stretch; }
+    .ctrl-group { display: flex; flex-direction: column; gap: 4px; padding: 4px 14px; border-right: 1px solid var(--border2); }
+    .ctrl-group:first-child { padding-left: 0; }
+    .ctrl-group:last-child { border-right: none; }
+    .ctrl-label { font-size: 8px; letter-spacing: 3px; color: var(--cream-faint); text-transform: uppercase; }
+    .ctrl-pills { display: flex; gap: 4px; align-items: center; }
+
+    /* BUTTONS */
+    button { font-family: 'DM Mono', monospace; cursor: pointer; border: none; outline: none; transition: all 0.15s; }
+    .pill { background: transparent; color: var(--cream-faint); border: 1px solid var(--border2) !important; border-radius: 3px; padding: 4px 11px; font-size: 11px; }
+    .pill:hover { color: var(--cream-dim); border-color: var(--gold-dim) !important; }
+    .pill.active { background: var(--gold); color: #0c0b08; border-color: var(--gold) !important; font-weight: 500; }
+    .pill-cat { background: transparent; color: var(--gold-dim); border: 1px solid var(--border) !important; border-radius: 3px; padding: 4px 10px; font-size: 11px; }
+    .pill-cat:hover { border-color: var(--gold-dim) !important; }
+    .pill-cat.active { background: var(--gold-faint); color: var(--gold); border-color: var(--gold) !important; }
+    .pill-view { background: transparent; color: var(--gold-dim); border: 1px solid var(--border) !important; border-radius: 6px; padding: 10px 24px; font-size: 14px; letter-spacing: 1px; }
+    .pill-view:hover { border-color: var(--gold-dim) !important; color: var(--cream-dim); }
+    .pill-view.active { background: rgba(200,144,58,0.15); color: var(--gold); border-color: var(--gold) !important; }
+
+    /* BODY */
+    #body { display: flex; flex: 1; overflow: hidden; }
+
+    /* LIST */
+    #list-pane { overflow-y: auto; transition: width 0.3s ease; border-right: 1px solid var(--border); }
+    #list-pane::-webkit-scrollbar { width: 4px; }
+    #list-pane::-webkit-scrollbar-track { background: transparent; }
+    #list-pane::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+    .cafe-row { display: flex; align-items: center; padding: 13px 20px; border-bottom: 1px solid #161208; cursor: pointer; gap: 13px; transition: background 0.12s; }
+    .cafe-row:hover { background: #151108; }
+    .cafe-row.selected { background: #1c1608; }
+    .rank-num { width: 26px; text-align: right; font-size: 10px; color: #8a7a55; font-style: italic; flex-shrink: 0; }
+    .score-circle { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 500; flex-shrink: 0; }
+    .cafe-info { flex: 1; min-width: 0; }
+    .cafe-name { font-family: 'Playfair Display', serif; font-size: 15px; color: #d8cfa8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cafe-row.selected .cafe-name { color: var(--cream); }
+    .bar-wrap { width: 70px; flex-shrink: 0; }
+    .bar-track { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+    .bar-max { font-size: 9px; color: #d8cfa8; margin-top: 2px; text-align: right; }
+    .row-arrow { color: #2a2318; font-size: 14px; flex-shrink: 0; }
+
+    /* COMPACT CARD GRID */
+    .cafe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); padding: 0; }
+    .cafe-card { background: var(--bg); padding: 11px 14px; cursor: pointer; transition: background 0.12s; }
+    .cafe-card:hover { background: #151108; }
+    .cafe-card.selected { background: #1c1608; border-left: 2px solid var(--gold); }
+    .card-top { display: flex; align-items: baseline; gap: 7px; margin-bottom: 5px; }
+    .card-rank { font-size: 9px; color: #6a5a3a; font-style: italic; flex-shrink: 0; min-width: 22px; }
+    .card-name { font-family: 'Playfair Display', serif; font-size: 13px; color: #d8cfa8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .card-score { font-size: 12px; font-weight: 500; flex-shrink: 0; font-family: 'Playfair Display', serif; font-style: italic; }
+    .card-bar-track { height: 2px; background: #1e1a0c; border-radius: 1px; overflow: hidden; margin-bottom: 5px; }
+    .card-bar-fill { height: 100%; border-radius: 1px; transition: width 0.4s ease; }
+    .card-loc { font-size: 9px; color: #4a3e28; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* AUTH SELECT */
+    .auth-select { width: 100%; background: #0e0c07; border: 1px solid var(--border2); border-radius: 4px; padding: 9px 12px; font-family: 'DM Mono', monospace; font-size: 12px; color: var(--cream); outline: none; transition: border-color 0.15s; appearance: none; }
+    .auth-select:focus { border-color: var(--gold); }
+
+    /* MAP */
+    #map-pane { flex: 1; overflow: hidden; }
+    #map { width: 100%; height: 100%; }
+    /* Google Maps InfoWindow dark overrides */
+    .gm-style-iw-c { background-color: #1a1510 !important; padding: 8px 12px !important; box-shadow: 0 4px 16px rgba(0,0,0,0.7) !important; border-radius: 6px !important; border: 1px solid #3a2f1a !important; }
+    .gm-style-iw-d { overflow: auto !important; }
+    .gm-style-iw-t::after { background: #1a1510 !important; box-shadow: -2px 2px 4px rgba(0,0,0,0.4) !important; }
+    .gm-style-iw-chr { display: none !important; }
+    .gm-ui-hover-effect { display: none !important; }
+    .gm-control-active { background: #1a1510 !important; }
+    .gm-svpc { display: none !important; }
+    .gmnoprint a, .gmnoprint span, .gm-style-cc { display: none !important; }
+
+    /* DETAIL */
+    #detail-pane { width: 0; overflow: hidden; transition: width 0.3s ease; border-left: 1px solid var(--border); background: #0e0c07; overflow-y: auto; }
+    #detail-pane.open { width: 360px; }
+    #detail-pane::-webkit-scrollbar { width: 4px; }
+    #detail-pane::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+    #detail-inner { padding: 28px 22px; min-width: 360px; }
+    .detail-rank { font-size: 9px; letter-spacing: 4px; color: var(--gold-dim); text-transform: uppercase; margin-bottom: 3px; }
+    .detail-name { font-family: 'Playfair Display', serif; font-size: clamp(20px,3vw,28px); font-weight: 400; color: var(--cream); line-height: 1.1; margin-bottom: 4px; }
+    .detail-location { font-size: 11px; color: var(--gold-dim); margin-bottom: 18px; }
+    .avg-score-wrap { display: flex; align-items: baseline; gap: 4px; margin-bottom: 20px; }
+    .avg-score-num { font-family: 'Playfair Display', serif; font-size: 48px; font-style: italic; line-height: 1; }
+    .avg-score-denom { font-size: 14px; color: var(--cream-faint); }
+    .avg-score-label { font-size: 10px; color: var(--cream-faint); margin-left: 8px; }
+    .scorer-grid { display: grid; gap: 8px; margin-bottom: 22px; }
+    .scorer-card { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; text-align: center; }
+    .scorer-name { font-size: 8px; letter-spacing: 2px; color: var(--gold-dim); text-transform: uppercase; margin-bottom: 4px; }
+    .scorer-score { font-family: 'Playfair Display', serif; font-size: 26px; font-style: italic; line-height: 1; }
+    .scorer-denom { font-size: 9px; color: var(--cream-faint); margin-top: 2px; }
+    .section-label { font-size: 9px; letter-spacing: 3px; color: var(--gold-dim); text-transform: uppercase; margin-bottom: 12px; }
+    .cat-row { margin-bottom: 10px; }
+    .cat-header { display: flex; justify-content: space-between; font-size: 10px; color: var(--cream-dim); margin-bottom: 4px; }
+    .cat-max { color: var(--cream-faint); }
+    .cat-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+    .cat-person { width: 44px; font-size: 9px; color: var(--cream-faint); text-align: right; }
+    .cat-track { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .cat-fill { height: 100%; border-radius: 2px; }
+    .cat-val { width: 24px; font-size: 9px; color: var(--cream-dim); text-align: right; }
+    .notes-box { background: #130f06; border: 1px solid #3a2a10; border-left: 3px solid var(--gold); border-radius: 4px; padding: 12px 14px; margin-top: 16px; }
+    .note-row { display: flex; gap: 10px; margin-bottom: 5px; }
+    .note-person { font-size: 10px; color: var(--gold-dim); min-width: 40px; }
+    .note-text { font-family: 'Playfair Display', serif; font-size: 12px; color: var(--cream-dim); font-style: italic; }
+    .close-btn { position: absolute; top: 16px; right: 16px; background: transparent; border: 1px solid var(--border2) !important; color: var(--cream-faint); border-radius: 50%; width: 26px; height: 26px; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+    .close-btn:hover { color: var(--cream); border-color: var(--gold-dim) !important; }
+
+    /* FOOTER */
+    #footer { padding: 8px 20px; border-top: 1px solid var(--border); background: #090807; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; flex-shrink: 0; }
+    .legend-label { font-size: 9px; color: #2e2818; letter-spacing: 1px; text-transform: uppercase; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .legend-text { font-size: 9px; color: var(--cream-faint); }
+
+    /* EMPTY */
+    .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--cream-faint); gap: 8px; }
+    .empty-icon { font-size: 32px; opacity: 0.4; }
+    .empty-text { font-size: 11px; letter-spacing: 2px; }
+
+    /* AUTH MODAL */
+    #auth-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 9999; align-items: center; justify-content: center; }
+    #auth-overlay.open { display: flex; }
+    #auth-modal { background: #18140a; border: 1px solid var(--border2); border-radius: 10px; padding: 36px 32px; width: 340px; max-width: 95vw; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.7); }
+    .auth-logo { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--cream); margin-bottom: 4px; }
+    .auth-logo em { color: var(--gold); font-style: italic; }
+    .auth-subtitle { font-size: 10px; color: var(--cream-faint); letter-spacing: 2px; margin-bottom: 24px; }
+    .auth-tabs { display: flex; margin-bottom: 24px; border-bottom: 1px solid var(--border2); }
+    .auth-tab { flex: 1; padding: 8px; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 1px; background: transparent; color: var(--cream-faint); border: none; border-bottom: 2px solid transparent; cursor: pointer; transition: all 0.15s; margin-bottom: -1px; }
+    .auth-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+    .auth-field { margin-bottom: 14px; }
+    .auth-field label { display: block; font-size: 9px; letter-spacing: 2px; color: var(--cream-faint); text-transform: uppercase; margin-bottom: 5px; }
+    .auth-field input { width: 100%; background: #0e0c07; border: 1px solid var(--border2); border-radius: 4px; padding: 9px 12px; font-family: 'DM Mono', monospace; font-size: 12px; color: var(--cream); outline: none; transition: border-color 0.15s; }
+    .auth-field input:focus { border-color: var(--gold); }
+    .auth-submit { width: 100%; padding: 11px; background: var(--gold); color: #0c0b08; border: none; border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; cursor: pointer; margin-top: 6px; letter-spacing: 1px; transition: opacity 0.15s; }
+    .auth-submit:hover { opacity: 0.88; }
+    .auth-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+    .auth-error { font-size: 11px; color: var(--red); margin-top: 10px; min-height: 16px; }
+    .auth-close { position: absolute; top: 14px; right: 14px; background: transparent; border: 1px solid var(--border2) !important; color: var(--cream-faint); border-radius: 50%; width: 26px; height: 26px; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+    /* PROFILE MODAL */
+    #profile-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 9999; align-items: center; justify-content: center; }
+    #profile-overlay.open { display: flex; }
+    #profile-modal { background: #18140a; border: 1px solid var(--border2); border-radius: 10px; padding: 32px 28px; width: 360px; max-width: 95vw; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.7); }
+    .profile-title { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--cream); margin-bottom: 4px; }
+    .profile-name-display { font-size: 11px; color: var(--gold); letter-spacing: 2px; margin-bottom: 24px; }
+    .profile-section { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .profile-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .profile-section-title { font-size: 9px; letter-spacing: 3px; color: var(--gold-dim); text-transform: uppercase; margin-bottom: 12px; }
+    .profile-msg { font-size: 11px; margin-top: 8px; min-height: 16px; }
+    .profile-msg.ok  { color: var(--green); }
+    .profile-msg.err { color: var(--red); }
+    .signout-btn { width: 100%; padding: 10px; background: transparent; border: 1px solid var(--red) !important; color: var(--red); border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 12px; cursor: pointer; transition: all 0.15s; letter-spacing: 1px; }
+    .signout-btn:hover { background: rgba(248,113,113,0.1); }
+
+    /* REVIEW MODAL */
+    #review-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 9998; align-items: center; justify-content: center; }
+    #review-overlay.open { display: flex; }
+    #review-modal { background: #18140a; border: 1px solid var(--border2); border-radius: 10px; padding: 32px 32px; width: 620px; max-width: 96vw; min-height: 520px; max-height: 92vh; overflow-y: auto; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.7); }
+    #review-modal::-webkit-scrollbar { width: 4px; }
+    #review-modal::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+    .review-title { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--cream); margin-bottom: 4px; }
+    .review-subtitle { font-size: 10px; color: var(--cream-faint); letter-spacing: 2px; margin-bottom: 22px; }
+    #review-search-wrap { position: relative; margin-bottom: 6px; }
+    #review-search { width: 100%; background: #0e0c07; border: 1px solid var(--border2); border-radius: 4px; padding: 10px 14px; font-family: 'DM Mono', monospace; font-size: 16px; color: var(--cream); outline: none; transition: border-color 0.15s; }
+    #review-search:focus { border-color: var(--gold); }
+    #search-dropdown { position: absolute; top: 100%; left: 0; right: 0; background: #1a1508; border: 1px solid var(--border2); border-top: none; border-radius: 0 0 4px 4px; max-height: 320px; overflow-y: auto; z-index: 10; display: none; }
+    #search-dropdown.open { display: block; }
+    .search-option { padding: 9px 14px; cursor: pointer; font-size: 12px; color: var(--cream-dim); transition: background 0.1s; border-bottom: 1px solid var(--border); }
+    .search-option:hover { background: #252010; color: var(--cream); }
+    .search-option small { font-size: 10px; color: var(--cream-faint); display: block; margin-top: 1px; }
+    #selected-cafe-banner { display: none; background: #1e1a08; border: 1px solid var(--gold-faint); border-radius: 6px; padding: 10px 14px; margin-bottom: 20px; font-size: 13px; color: var(--cream); }
+    #selected-cafe-banner.show { display: flex; align-items: center; justify-content: space-between; }
+    #selected-cafe-banner .banner-name { font-family: 'Playfair Display', serif; }
+    #selected-cafe-banner .banner-loc { font-size: 10px; color: var(--cream-faint); margin-top: 2px; }
+    #change-cafe-btn { font-size: 10px; color: var(--gold-dim); background: transparent; border: none; cursor: pointer; padding: 0; text-decoration: underline; }
+    #scoring-section { display: none; }
+    #scoring-section.show { display: block; }
+    .score-category { margin-bottom: 18px; }
+    .score-cat-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+    .score-cat-name { font-size: 11px; color: var(--cream-dim); letter-spacing: 1px; }
+    .score-cat-max { font-size: 10px; color: var(--cream-faint); }
+    .score-value-display { font-family: 'Playfair Display', serif; font-size: 22px; font-style: italic; min-width: 40px; text-align: right; }
+    .score-slider-row { display: flex; align-items: center; gap: 10px; }
+    .score-slider { flex: 1; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; outline: none; cursor: pointer; background: linear-gradient(to right, var(--gold) 0%, var(--gold) var(--track-fill, 50%), var(--border2) var(--track-fill, 50%), var(--border2) 100%); }
+    .score-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--gold); cursor: pointer; border: 2px solid #0c0b08; box-shadow: 0 0 4px rgba(200,144,58,0.5); }
+    .score-ticks { display: flex; justify-content: space-between; font-size: 9px; color: #3a3020; margin-top: 3px; padding: 0 2px; }
+    .review-divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+    #review-remarks { width: 100%; background: #0e0c07; border: 1px solid var(--border2); border-radius: 4px; padding: 10px 14px; font-family: 'DM Mono', monospace; font-size: 12px; color: var(--cream); outline: none; resize: vertical; min-height: 72px; transition: border-color 0.15s; box-sizing: border-box; }
+    #review-remarks:focus { border-color: var(--gold); }
+    #review-total-preview { display: flex; align-items: baseline; gap: 6px; margin: 18px 0 6px; padding: 14px 16px; background: #1a1508; border: 1px solid var(--border2); border-radius: 6px; }
+    .total-label { font-size: 10px; color: var(--cream-faint); letter-spacing: 2px; flex: 1; }
+    .total-num { font-family: 'Playfair Display', serif; font-size: 32px; font-style: italic; }
+    .total-denom { font-size: 13px; color: var(--cream-faint); }
+    #review-submit { width: 100%; padding: 12px; background: var(--gold); color: #0c0b08; border: none; border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; cursor: pointer; margin-top: 8px; letter-spacing: 1px; transition: opacity 0.15s; }
+    #review-submit:hover { opacity: 0.88; }
+    #review-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+    #review-msg { font-size: 11px; color: var(--green); margin-top: 10px; min-height: 16px; text-align: center; }
+    #leave-review-btn { background: transparent; border: 1px solid var(--gold-dim) !important; color: var(--gold); border-radius: 4px; padding: 5px 14px; font-family: 'DM Mono', monospace; font-size: 11px; cursor: pointer; transition: all 0.15s; letter-spacing: 0.5px; }
+    #leave-review-btn:hover { background: var(--gold-faint); }
+    .detail-review-cta { margin-top: 18px; padding: 14px 16px; background: #1a1508; border: 1px solid var(--border2); border-left: 3px solid var(--gold); border-radius: 4px; }
+    .detail-review-cta p { font-size: 11px; color: var(--cream-faint); margin-bottom: 10px; }
+    .detail-review-cta-btn { background: var(--gold); color: #0c0b08; border: none; border-radius: 4px; padding: 8px 16px; font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500; cursor: pointer; transition: opacity 0.15s; }
+    .detail-review-cta-btn:hover { opacity: 0.88; }
+
+    /* LOADING */
+    #loading-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 99999; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; }
+    #loading-overlay.hidden { display: none; }
+    .loading-logo { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--cream); }
+    .loading-logo em { color: var(--gold); font-style: italic; }
+    .loading-text { font-size: 10px; color: var(--cream-faint); letter-spacing: 4px; }
+  </style>
+</head>
+<body>
+
+<div id="loading-overlay">
+  <div class="loading-logo">Roast &amp; <em>Rank</em></div>
+  <div class="loading-text">LOADING...</div>
+</div>
+
+<div id="app">
+  <div id="header">
+    <div id="header-left">
+      <h1>Roast &amp; <em>Rank</em></h1>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;position:relative;">
+      <button onclick="openReview(null)" style="background:var(--gold);color:#0c0b08;border:none;border-radius:6px;padding:10px 16px;font-family:'DM Mono',monospace;font-size:12px;font-weight:500;cursor:pointer;letter-spacing:0.5px;transition:opacity 0.15s;white-space:nowrap;" onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">+ Review</button>
+      <button id="hamburger-btn" onclick="toggleNavMenu()" aria-label="Menu">
+        <svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="0" y1="2" x2="20" y2="2"/><line x1="0" y1="8" x2="20" y2="8"/><line x1="0" y1="14" x2="20" y2="14"/></svg>
+      </button>
+      <div id="nav-menu">
+        <div class="nav-item" id="nav-list" onclick="setView('list');closeNavMenu()">
+          <svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="0" y1="2" x2="16" y2="2"/><line x1="0" y1="7" x2="16" y2="7"/><line x1="0" y1="12" x2="16" y2="12"/></svg>
+          List View
+        </div>
+        <div class="nav-item" id="nav-map" onclick="setView('map');closeNavMenu()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="10" r="4"/><path d="M12 2C8.134 2 5 5.134 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.866-3.134-7-7-7z"/></svg>
+          Map View
+        </div>
+        <hr class="nav-divider"/>
+        <div class="nav-item" id="nav-account" onclick="openAccountModal();closeNavMenu()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          Account
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="controls">
+    <div class="ctrl-groups">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Location</span>
+        <div class="ctrl-pills" id="location-pills"></div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Reviewer</span>
+        <div class="ctrl-pills" id="reviewer-pills"></div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Sort by</span>
+        <div class="ctrl-pills">
+          <select id="category-select" class="ctrl-select" onchange="setState({catFilter:this.value})">
+            <option value="Total">Total</option>
+            <option value="Taste">Taste</option>
+            <option value="Vibe">Vibe</option>
+            <option value="Cost">Cost</option>
+            <option value="Wait Time">Wait Time</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="body">
+    <div id="list-pane"></div>
+    <div id="map-pane" style="display:none;"><div id="map"></div></div>
+    <div id="detail-pane">
+      <div id="detail-inner" style="position:relative;"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Auth Modal -->
+<div id="auth-overlay">
+  <div id="auth-modal">
+    <button class="auth-close" onclick="closeAuth()">&#x2715;</button>
+    <div class="auth-logo">Roast &amp; <em>Rank</em></div>
+    <div class="auth-subtitle">YOUR COFFEE OPINIONS MATTER</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Create Account</button>
+    </div>
+    <div id="auth-login-form">
+      <div class="auth-field"><label>Email</label><input type="email" id="login-email" placeholder="you@example.com" /></div>
+      <div class="auth-field"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••" /></div>
+      <button class="auth-submit" id="login-submit" onclick="doLogin()">Sign In</button>
+      <div class="auth-error" id="login-error"></div>
+    </div>
+    <div id="auth-signup-form" style="display:none;">
+      <div class="auth-field"><label>Display Name</label><input type="text" id="signup-name" placeholder="e.g. Ben" /></div>
+      <div class="auth-field"><label>Email</label><input type="email" id="signup-email" placeholder="you@example.com" /></div>
+      <div class="auth-field"><label>Password</label><input type="password" id="signup-pass" placeholder="min 6 characters" /></div>
+      <button class="auth-submit" id="signup-submit" onclick="doSignup()">Create Account</button>
+      <div class="auth-error" id="signup-error"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Review Modal -->
+<div id="review-overlay">
+  <div id="review-modal">
+    <button class="auth-close" onclick="closeReview()">&#x2715;</button>
+    <div class="review-title">Leave a Review</div>
+    <div class="review-subtitle" id="review-modal-subtitle">Rate your coffee experience</div>
+    <div id="review-search-section">
+      <div id="review-search-wrap">
+        <input id="review-search" type="text" placeholder="Search for a coffee shop..." oninput="onReviewSearch(this.value)" autocomplete="off"/>
+        <div id="search-dropdown"></div>
+      </div>
+    </div>
+    <div id="new-cafe-section" style="display:none;">
+      <div style="font-size:9px;letter-spacing:3px;color:var(--gold-dim);text-transform:uppercase;margin-bottom:14px;">New Café Details</div>
+      <div class="auth-field"><label>Café Name</label><input type="text" id="new-cafe-name" placeholder="e.g. Corner Cup" /></div>
+      <div class="auth-field"><label>Location</label><input type="text" id="new-cafe-subtitle" placeholder="e.g. Uptown, Minneapolis, MN" /></div>
+      <div class="auth-field"><label>Region</label>
+        <select id="new-cafe-state" class="auth-select">
+          <option value="MN">Minnesota</option>
+          <option value="WI">Wisconsin</option>
+          <option value="FL">Florida</option>
+          <option value="OTHER">Other</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <button class="auth-submit" style="flex:1" onclick="submitNewCafe()">Add &amp; Rate It</button>
+        <button style="flex:0 0 auto;padding:11px 16px;background:transparent;border:1px solid var(--border2) !important;color:var(--cream-faint);border-radius:4px;font-family:'DM Mono',monospace;font-size:12px;cursor:pointer;" onclick="cancelNewCafe()">Cancel</button>
+      </div>
+      <div id="new-cafe-msg" style="font-size:11px;color:var(--red);margin-top:8px;min-height:16px;"></div>
+    </div>
+    <div id="selected-cafe-banner">
+      <div>
+        <div class="banner-name" id="banner-name"></div>
+        <div class="banner-loc" id="banner-loc"></div>
+      </div>
+      <button id="change-cafe-btn" onclick="clearReviewCafe()">change</button>
+    </div>
+    <div id="scoring-section">
+      <div id="score-categories"></div>
+      <hr class="review-divider"/>
+      <div style="font-size:9px;letter-spacing:3px;color:var(--cream-faint);text-transform:uppercase;margin-bottom:8px;">Final Remarks (optional)</div>
+      <textarea id="review-remarks" placeholder="e.g. Try the oat latte, great spot to work..."></textarea>
+      <div id="review-total-preview">
+        <span class="total-label">YOUR TOTAL SCORE</span>
+        <span class="total-num" id="total-num" style="color:#facc15">0.0</span>
+        <span class="total-denom">/35</span>
+      </div>
+      <button id="review-submit" onclick="submitReview()" disabled>Submit Review</button>
+      <div id="review-msg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Profile Modal -->
+<div id="profile-overlay">
+  <div id="profile-modal">
+    <button class="auth-close" onclick="closeProfileModal()">&#x2715;</button>
+    <div class="profile-title">Your Account</div>
+    <div class="profile-name-display" id="profile-name-display"></div>
+
+    <div class="profile-section">
+      <div class="profile-section-title">Change Display Name</div>
+      <div class="auth-field"><label>New Name</label><input type="text" id="profile-new-name" placeholder="e.g. Ben" /></div>
+      <button class="auth-submit" onclick="saveDisplayName()">Save Name</button>
+      <div class="profile-msg" id="profile-name-msg"></div>
+    </div>
+
+    <div class="profile-section">
+      <div class="profile-section-title">Change Email</div>
+      <div class="auth-field"><label>New Email</label><input type="email" id="profile-new-email" placeholder="new@example.com" /></div>
+      <button class="auth-submit" onclick="saveEmail()">Save Email</button>
+      <div class="profile-msg" id="profile-email-msg"></div>
+    </div>
+
+    <div class="profile-section">
+      <div class="profile-section-title">Change Password</div>
+      <div class="auth-field"><label>New Password</label><input type="password" id="profile-new-pass" placeholder="min 6 characters" /></div>
+      <div class="auth-field"><label>Confirm Password</label><input type="password" id="profile-confirm-pass" placeholder="repeat password" /></div>
+      <button class="auth-submit" onclick="savePassword()">Save Password</button>
+      <div class="profile-msg" id="profile-pass-msg"></div>
+    </div>
+
+    <div class="profile-section">
+      <button class="signout-btn" onclick="doSignOut()">Sign Out</button>
+    </div>pe
+  </div>
+</div>
+
+<!-- Radius Modal -->
+<div id="radius-overlay">
+  <div id="radius-modal">
+    <button class="auth-close" onclick="cancelRadius()">&#x2715;</button>
+    <div class="profile-title">Nearby Cafés</div>
+    <div style="font-size:10px;color:var(--cream-faint);letter-spacing:2px;margin-bottom:4px;">SEARCH RADIUS</div>
+    <div class="radius-value" id="radius-display">10</div>
+    <div class="radius-unit">MILES</div>
+    <input type="range" id="radius-slider" min="1" max="50" value="10" oninput="updateRadiusDisplay(this.value)" style="--r-fill:18%"/>
+    <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--cream-faint);margin-bottom:24px;"><span>1 mi</span><span>25 mi</span><span>50 mi</span></div>
+    <button class="auth-submit" onclick="applyRadius()">Show Nearby Cafés</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ── GOOGLE MAPS ──
+const GOOGLE_MAPS_KEY = 'AIzaSyDoY6720UuyCQtkg8kZYZ5hzHLS_cHrhkc'; // paste your API key here (Maps JS + Places APIs enabled)
+let gMapsReady = false, gAutoSvc = null, gPlacesSvc = null;
+function loadGoogleMaps() {
+  if (gMapsReady || !GOOGLE_MAPS_KEY || document.getElementById('gmaps-script')) return;
+  window._onGMapsReady = () => {
+    gMapsReady  = true;
+    gAutoSvc    = new google.maps.places.AutocompleteService();
+    gPlacesSvc  = new google.maps.places.PlacesService(document.createElement('div'));
+  };
+  const s = document.createElement('script');
+  s.id  = 'gmaps-script'; s.async = true;
+  s.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_KEY}&libraries=places&callback=_onGMapsReady`;
+  document.head.appendChild(s);
+}
+
+// ── SUPABASE ──
+const SUPABASE_URL  = 'https://rctercdewxivcmgleywe.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJjdGVyY2Rld3hpdmNtZ2xleXdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0MzQ1ODAsImV4cCI6MjA5MjAxMDU4MH0.kz8kQKEQS9UKf9byH4-zYX9eM3vkUB_eRXLaSknnXBc';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+// ── CAFE DATA (metadata only — scores loaded from DB) ──
+const cafes = [
+  { name:"Mojo",            subtitle:"NE Minneapolis, MN",               state:"MN", coords:{lat:45.002,lng:-93.243} },
+  { name:"Walden",          subtitle:"NE Minneapolis, MN",               state:"MN", coords:{lat:45.004,lng:-93.239} },
+  { name:"Momos",           subtitle:"NE Minneapolis, MN",               state:"MN", coords:{lat:45.010,lng:-93.253} },
+  { name:"Diamonds",        subtitle:"NE Minneapolis, MN",               state:"MN", coords:{lat:44.998,lng:-93.251} },
+  { name:"Kingdom Coffee",  subtitle:"Maple Grove, MN",                  state:"MN", coords:{lat:45.094,lng:-93.456} },
+  { name:"Annabelle House", subtitle:"Osseo, MN",                        state:"MN", coords:{lat:45.117,lng:-93.394} },
+  { name:"In the Loop",     subtitle:"North Loop, Minneapolis, MN",      state:"MN", coords:{lat:44.985,lng:-93.275} },
+  { name:"Mosaic",          subtitle:"Uptown, Minneapolis, MN",          state:"MN", coords:{lat:44.948,lng:-93.299} },
+  { name:"Dogwood",         subtitle:"NE Minneapolis, MN",               state:"MN", coords:{lat:44.994,lng:-93.247} },
+  { name:"Jones",           subtitle:"Minneapolis, MN",                  state:"MN", coords:{lat:44.921,lng:-93.325} },
+  { name:"The Lobby",       subtitle:"Excelsior, MN",                    state:"MN", coords:{lat:44.904,lng:-93.567} },
+  { name:"Corner Coffee",   subtitle:"Minneapolis, MN",                  state:"MN", coords:{lat:44.984,lng:-93.272} },
+  { name:"Cuppa Java",      subtitle:"Bryn Mawr, Minneapolis, MN",       state:"MN", coords:{lat:44.977,lng:-93.314} },
+  { name:"Yellow Bird",     subtitle:"St. Paul / NE Minneapolis, MN",    state:"MN", coords:{lat:44.952,lng:-93.149} },
+  { name:"Wonderstate",     subtitle:"Madison, WI",                      state:"WI", coords:{lat:43.073,lng:-89.384} },
+  { name:"Josefina",        subtitle:"Wayzata, MN",                      state:"MN", coords:{lat:44.974,lng:-93.508} },
+  { name:"Pillar Forum",    subtitle:"NE Minneapolis, MN",               state:"MN", coords:{lat:45.007,lng:-93.255} },
+  { name:"Le Shop",         subtitle:"St. Armands Circle, Sarasota, FL", state:"FL", coords:{lat:27.321,lng:-82.573} },
+  { name:"Project Coffee",  subtitle:"Sarasota, FL",                     state:"FL", coords:{lat:27.336,lng:-82.541} },
+  { name:"Opal Hotel",      subtitle:"Lido Beach Resort, Sarasota, FL",  state:"FL", coords:{lat:27.318,lng:-82.577} },
+];
+
+cafes.forEach(cafe => {
+  cafe.scores     = {};
+  cafe.categories = { Taste:{}, Vibe:{}, Cost:{}, "Wait Time":{}, Bonus:{} };
+  cafe.remarks    = {};
+});
+
+const CATEGORY_MAX  = { Taste:10, Vibe:10, Cost:10, "Wait Time":5, Bonus:3 };
+const CATEGORIES    = ["Total","Taste","Vibe","Cost","Wait Time"];
+const STATE_OPTIONS = [{value:"ALL",label:"All"},{value:"MN",label:"Minnesota"},{value:"WI",label:"Wisconsin"},{value:"FL",label:"Florida"}];
+const STATE_CENTERS = {
+  ALL:{lat:44.5,  lng:-93.3,  zoom:6},
+  MN: {lat:44.97, lng:-93.32, zoom:11},
+  WI: {lat:43.073,lng:-89.384,zoom:13},
+  FL: {lat:27.325,lng:-82.558,zoom:13},
+};
+
+// ── STATE ──
+const auth = { user: null };
+let appState = { view:"list", reviewer:"avg", catFilter:"Total", stateFilter:"ALL", selected:null };
+let globalSorted = [];
+let userLocation = null, nearbyRadius = 10;
+
+// ── HELPERS ──
+const avgScore = cafe => {
+  const vals = Object.values(cafe.scores).filter(v => v != null);
+  return vals.length ? vals.reduce((a,b) => a+b, 0) / vals.length : 0;
+};
+
+const ratingColor = (score, max) => {
+  const p = score / max;
+  if (p >= 0.77) return "#4ade80";
+  if (p >= 0.68) return "#a3e635";
+  if (p >= 0.60) return "#facc15";
+  return "#f87171";
+};
+
+const getScore = (cafe, rev, cat) => {
+  const key = rev === "you" ? (auth.user?.name ?? null) : rev;
+  if (!key) return null;
+  if (cat === "Total") {
+    return key === "avg" ? avgScore(cafe) : (cafe.scores[key] ?? null);
+  }
+  const catData = cafe.categories[cat];
+  if (!catData) return null;
+  if (key === "avg") {
+    const vals = Object.values(catData).filter(v => v != null);
+    return vals.length ? vals.reduce((a,b) => a+b, 0) / vals.length : null;
+  }
+  return catData[key] ?? null;
+};
+
+const maxForCat = () => appState.catFilter === "Total" ? 35 : (CATEGORY_MAX[appState.catFilter] ?? 10);
+
+function haversineDistance(lat1, lng1, lat2, lng2) {
+  const R = 3958.8, toRad = x => x * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+const filteredCafes = () => {
+  const me = auth.user?.name ?? null;
+  return cafes.filter(c => {
+    let locationOk;
+    if (appState.stateFilter === "NEARBY") {
+      locationOk = !!(userLocation && c.coords && haversineDistance(userLocation.lat, userLocation.lng, c.coords.lat, c.coords.lng) <= nearbyRadius);
+    } else {
+      locationOk = appState.stateFilter === "ALL" || c.state === appState.stateFilter;
+    }
+    const revOk = appState.reviewer === "avg"
+      ? true
+      : appState.reviewer === "you"
+        ? (me ? c.scores[me] != null : false)
+        : c.scores[appState.reviewer] != null;
+    return locationOk && revOk;
+  });
+};
+
+const sortedCafes = () => [...filteredCafes()].sort((a,b) => {
+  const sa = getScore(a, appState.reviewer, appState.catFilter) ?? -1;
+  const sb = getScore(b, appState.reviewer, appState.catFilter) ?? -1;
+  return sb - sa;
+});
+
+// ── LOAD REVIEWS ──
+async function loadReviews() {
+  const { data: uc } = await sb.from('user_cafes').select('*');
+  if (uc) {
+    uc.forEach(row => {
+      if (!cafes.find(c => c.name === row.name)) {
+        cafes.push({ name: row.name, subtitle: row.subtitle, state: row.state, coords: (row.lat && row.lng) ? {lat: row.lat, lng: row.lng} : null });
+      }
+    });
+  }
+  const { data, error } = await sb.from('reviews').select('*');
+  if (error) { console.error('loadReviews:', error); return; }
+  cafes.forEach(c => {
+    c.scores = {};
+    if (!c.categories) c.categories = { Taste:{}, Vibe:{}, Cost:{}, "Wait Time":{}, Bonus:{} };
+    else Object.keys(c.categories).forEach(k => c.categories[k] = {});
+    c.remarks = {};
+  });
+  data.forEach(r => {
+    const cafe = cafes.find(c => c.name === r.cafe_name);
+    if (!cafe) return;
+    const n = r.reviewer_name;
+    cafe.scores[n]                  = parseFloat((r.taste + r.vibe + r.cost + r.wait_time + r.bonus).toFixed(1));
+    cafe.categories.Taste[n]        = r.taste;
+    cafe.categories.Vibe[n]         = r.vibe;
+    cafe.categories.Cost[n]         = r.cost;
+    cafe.categories["Wait Time"][n] = r.wait_time;
+    cafe.categories.Bonus[n]        = r.bonus;
+    if (r.remarks) cafe.remarks[n]  = r.remarks;
+  });
+  globalSorted = [...cafes].sort((a,b) => avgScore(b) - avgScore(a));
+}
+
+// ── AUTH ──
+async function initAuth() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) await setUserFromSession(session);
+
+  sb.auth.onAuthStateChange(async (_event, session) => {
+    if (!session) {
+      auth.user = null;
+      updateAccountBtn();
+      render();
+    }
+  });
+}
+
+async function setUserFromSession(session) {
+  const { data: profile } = await sb.from('profiles').select('display_name').eq('id', session.user.id).single();
+  if (profile) auth.user = { id: session.user.id, name: profile.display_name, email: session.user.email };
+}
+
+function openAuth() {
+  if (auth.user) {
+    if (confirm(`Sign out of ${auth.user.name}?`)) doSignOut();
+    return;
+  }
+  document.getElementById('auth-overlay').classList.add('open');
+  switchAuthTab('login');
+}
+
+function closeAuth() { document.getElementById('auth-overlay').classList.remove('open'); }
+
+function switchAuthTab(tab) {
+  document.getElementById('auth-login-form').style.display  = tab === 'login'  ? 'block' : 'none';
+  document.getElementById('auth-signup-form').style.display = tab === 'signup' ? 'block' : 'none';
+  document.getElementById('tab-login').classList.toggle('active',  tab === 'login');
+  document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+}
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('login-error');
+  const btn   = document.getElementById('login-submit');
+  if (!email || !pass) { errEl.textContent = 'Please fill in all fields.'; return; }
+  btn.disabled = true; btn.textContent = 'Signing in...';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  btn.disabled = false; btn.textContent = 'Sign In';
+  if (error) { errEl.textContent = error.message; return; }
+  const { data: profile } = await sb.from('profiles').select('display_name').eq('id', data.user.id).single();
+  if (profile) auth.user = { id: data.user.id, name: profile.display_name, email: data.user.email };
+  errEl.textContent = '';
+  closeAuth();
+  updateAccountBtn();
+  setState({ reviewer: 'you' });
+}
+
+async function doSignup() {
+  const name  = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const pass  = document.getElementById('signup-pass').value;
+  const errEl = document.getElementById('signup-error');
+  const btn   = document.getElementById('signup-submit');
+  if (!name || !email || !pass) { errEl.textContent = 'Please fill in all fields.'; return; }
+  if (pass.length < 6) { errEl.textContent = 'Password must be at least 6 characters.'; return; }
+  const { data: existing } = await sb.from('profiles').select('id').eq('display_name', name).maybeSingle();
+  if (existing) { errEl.textContent = 'That display name is already taken.'; return; }
+  btn.disabled = true; btn.textContent = 'Creating account...';
+  const { data, error } = await sb.auth.signUp({ email, password: pass });
+  if (error) { errEl.textContent = error.message; btn.disabled = false; btn.textContent = 'Create Account'; return; }
+  const { error: pe } = await sb.rpc('create_profile', { user_id: data.user.id, display_name: name });
+  if (pe) { errEl.textContent = pe.message; btn.disabled = false; btn.textContent = 'Create Account'; return; }
+  auth.user = { id: data.user.id, name, email };
+  errEl.textContent = '';
+  closeAuth();
+  updateAccountBtn();
+  await loadReviews();
+  setState({ reviewer: 'you' });
+}
+
+async function doSignOut() {
+  await sb.auth.signOut();
+  auth.user = null;
+  updateAccountBtn();
+  if (appState.reviewer === 'you') setState({ reviewer: 'avg' });
+  else render();
+}
+
+function updateAccountBtn() {
+  const btn = document.getElementById('hamburger-btn');
+  if (!btn) return;
+  if (auth.user) btn.classList.add('signed-in');
+  else btn.classList.remove('signed-in');
+}
+
+// ── NAV MENU ──
+function toggleNavMenu() {
+  document.getElementById('nav-menu').classList.toggle('open');
+}
+function closeNavMenu() {
+  document.getElementById('nav-menu').classList.remove('open');
+}
+document.addEventListener('click', e => {
+  const btn = document.getElementById('hamburger-btn');
+  const menu = document.getElementById('nav-menu');
+  if (menu && btn && !btn.contains(e.target) && !menu.contains(e.target)) closeNavMenu();
+});
+
+// ── NEARBY / RADIUS ──
+function requestNearby() {
+  if (!navigator.geolocation) { alert('Geolocation is not supported by your browser.'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    setState({ stateFilter: 'NEARBY', selected: null });
+    openRadiusModal();
+  }, () => {
+    alert('Unable to get your location. Please allow location access and try again.');
+  });
+}
+function openRadiusModal() {
+  const slider = document.getElementById('radius-slider');
+  slider.value = nearbyRadius;
+  slider.style.setProperty('--r-fill', ((nearbyRadius-1)/49*100)+'%');
+  document.getElementById('radius-display').textContent = nearbyRadius;
+  document.getElementById('radius-overlay').classList.add('open');
+}
+function updateRadiusDisplay(v) {
+  document.getElementById('radius-display').textContent = v;
+  document.getElementById('radius-slider').style.setProperty('--r-fill', ((v-1)/49*100)+'%');
+}
+function applyRadius() {
+  nearbyRadius = parseInt(document.getElementById('radius-slider').value);
+  document.getElementById('radius-overlay').classList.remove('open');
+  render();
+}
+function cancelRadius() {
+  document.getElementById('radius-overlay').classList.remove('open');
+  if (appState.stateFilter === 'NEARBY') setState({ stateFilter: 'ALL', selected: null });
+}
+
+function openAccountModal() {
+  if (!auth.user) { openAuth(); return; }
+  document.getElementById('profile-name-display').textContent = auth.user.name.toUpperCase();
+  document.getElementById('profile-new-name').value    = '';
+  document.getElementById('profile-new-email').value   = '';
+  document.getElementById('profile-new-pass').value    = '';
+  document.getElementById('profile-confirm-pass').value = '';
+  ['profile-name-msg','profile-email-msg','profile-pass-msg'].forEach(id => {
+    const el = document.getElementById(id); el.textContent = ''; el.className = 'profile-msg';
+  });
+  document.getElementById('profile-overlay').classList.add('open');
+}
+
+function closeProfileModal() { document.getElementById('profile-overlay').classList.remove('open'); }
+
+async function saveDisplayName() {
+  const newName = document.getElementById('profile-new-name').value.trim();
+  const msgEl   = document.getElementById('profile-name-msg');
+  if (!newName) { msgEl.textContent = 'Please enter a name.'; msgEl.className = 'profile-msg err'; return; }
+  if (newName === auth.user.name) { msgEl.textContent = 'That is already your name.'; msgEl.className = 'profile-msg err'; return; }
+  const { data: existing } = await sb.from('profiles').select('id').eq('display_name', newName).maybeSingle();
+  if (existing) { msgEl.textContent = 'That name is already taken.'; msgEl.className = 'profile-msg err'; return; }
+  const { error: pe } = await sb.from('profiles').update({ display_name: newName }).eq('id', auth.user.id);
+  if (pe) { msgEl.textContent = pe.message; msgEl.className = 'profile-msg err'; return; }
+  await sb.from('reviews').update({ reviewer_name: newName }).eq('reviewer_name', auth.user.name);
+  auth.user.name = newName;
+  document.getElementById('profile-name-display').textContent = newName.toUpperCase();
+  msgEl.textContent = '✓ Name updated.'; msgEl.className = 'profile-msg ok';
+  await loadReviews(); render();
+}
+
+async function saveEmail() {
+  const newEmail = document.getElementById('profile-new-email').value.trim();
+  const msgEl    = document.getElementById('profile-email-msg');
+  if (!newEmail) { msgEl.textContent = 'Please enter an email.'; msgEl.className = 'profile-msg err'; return; }
+  const { error } = await sb.auth.updateUser({ email: newEmail });
+  if (error) { msgEl.textContent = error.message; msgEl.className = 'profile-msg err'; return; }
+  auth.user.email = newEmail;
+  msgEl.textContent = '✓ Email updated.'; msgEl.className = 'profile-msg ok';
+}
+
+async function savePassword() {
+  const pass    = document.getElementById('profile-new-pass').value;
+  const confirm = document.getElementById('profile-confirm-pass').value;
+  const msgEl   = document.getElementById('profile-pass-msg');
+  if (!pass) { msgEl.textContent = 'Please enter a password.'; msgEl.className = 'profile-msg err'; return; }
+  if (pass.length < 6) { msgEl.textContent = 'Password must be at least 6 characters.'; msgEl.className = 'profile-msg err'; return; }
+  if (pass !== confirm) { msgEl.textContent = 'Passwords do not match.'; msgEl.className = 'profile-msg err'; return; }
+  const { error } = await sb.auth.updateUser({ password: pass });
+  if (error) { msgEl.textContent = error.message; msgEl.className = 'profile-msg err'; return; }
+  document.getElementById('profile-new-pass').value = '';
+  document.getElementById('profile-confirm-pass').value = '';
+  msgEl.textContent = '✓ Password updated.'; msgEl.className = 'profile-msg ok';
+}
+
+document.addEventListener('click', e => { if (e.target.id === 'auth-overlay') closeAuth(); });
+document.addEventListener('click', e => { if (e.target.id === 'review-overlay') closeReview(); });
+document.addEventListener('click', e => { if (e.target.id === 'profile-overlay') closeProfileModal(); });
+
+// ── MAP (Google Maps) ──
+let gMap = null, gMarkers = [], gInfoWindow = null;
+
+const MAP_DARK_STYLE = [
+  { elementType:"geometry", stylers:[{color:"#1a1508"}] },
+  { elementType:"labels.text.fill", stylers:[{color:"#8a7a55"}] },
+  { elementType:"labels.text.stroke", stylers:[{color:"#0c0b08"}] },
+  { featureType:"road", elementType:"geometry", stylers:[{color:"#2a2010"}] },
+  { featureType:"road", elementType:"geometry.stroke", stylers:[{color:"#1a1408"}] },
+  { featureType:"road.highway", elementType:"geometry", stylers:[{color:"#3a2e18"}] },
+  { featureType:"water", elementType:"geometry", stylers:[{color:"#0a0906"}] },
+  { featureType:"water", elementType:"labels.text.fill", stylers:[{color:"#3a3020"}] },
+  { featureType:"poi", elementType:"geometry", stylers:[{color:"#1c1609"}] },
+  { featureType:"poi.park", elementType:"geometry", stylers:[{color:"#151008"}] },
+  { featureType:"transit", elementType:"geometry", stylers:[{color:"#1a1408"}] },
+  { featureType:"administrative", elementType:"geometry.stroke", stylers:[{color:"#3a2e18"}] },
+  { featureType:"administrative.locality", elementType:"labels.text.fill", stylers:[{color:"#c8903a"}] },
+  { featureType:"administrative.neighborhood", elementType:"labels.text.fill", stylers:[{color:"#6a5a3a"}] },
+  { featureType:"poi", elementType:"labels", stylers:[{visibility:"off"}] },
+  { featureType:"poi.business", stylers:[{visibility:"off"}] },
+  { featureType:"transit", elementType:"labels.icon", stylers:[{visibility:"off"}] },
+  { featureType:"road", elementType:"labels.icon", stylers:[{visibility:"off"}] },
+];
+
+function initMap() {
+  if (gMap || !gMapsReady) return;
+  const c = STATE_CENTERS[appState.stateFilter] || STATE_CENTERS.ALL;
+  gMap = new google.maps.Map(document.getElementById("map"), {
+    center: { lat: c.lat, lng: c.lng },
+    zoom: c.zoom,
+    styles: MAP_DARK_STYLE,
+    disableDefaultUI: true,
+    zoomControl: true,
+    zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM },
+    gestureHandling: 'greedy',
+    clickableIcons: false,
+  });
+  gInfoWindow = new google.maps.InfoWindow({ disableAutoPan: true });
+}
+
+function makePinIcon(col, isSel) {
+  const w = isSel ? 34 : 26, h = isSel ? 44 : 34;
+  const svg = `<svg width="${w}" height="${h}" viewBox="0 0 26 34" xmlns="http://www.w3.org/2000/svg"><path d="M13 0C5.82 0 0 5.82 0 13c0 8.667 13 21 13 21S26 21.667 26 13C26 5.82 20.18 0 13 0z" fill="${col}" opacity="${isSel?1:0.88}"/><circle cx="13" cy="13" r="5.5" fill="rgba(0,0,0,0.28)"/><circle cx="13" cy="13" r="3.5" fill="rgba(255,255,255,0.6)"/></svg>`;
+  return {
+    url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg),
+    scaledSize: new google.maps.Size(w, h),
+    anchor: new google.maps.Point(w / 2, h),
+  };
+}
+
+function updateMarkers() {
+  if (!gMap) return;
+  gMarkers.forEach(m => m.setMap(null)); gMarkers = [];
+  const max = maxForCat();
+  filteredCafes().filter(c => c.coords).forEach(cafe => {
+    const score = getScore(cafe, appState.reviewer, appState.catFilter);
+    const col   = score != null ? ratingColor(score, max) : "#aaaaaa";
+    const isSel = appState.selected === cafe.name;
+    const marker = new google.maps.Marker({
+      position: { lat: cafe.coords.lat, lng: cafe.coords.lng },
+      map: gMap,
+      icon: makePinIcon(col, isSel),
+      zIndex: isSel ? 1000 : 1,
+    });
+    const scoreLabel = score != null ? `<br><span style="color:${col};font-weight:bold">${score.toFixed(1)}/${max}</span>` : "";
+    const tipContent = `<div style="color:#f0e8d5;font-family:'DM Mono',monospace;font-size:11px;line-height:1.5;"><b>${cafe.name}</b><br><span style="color:#aaa;font-size:10px">${cafe.subtitle}</span>${scoreLabel}</div>`;
+    marker.addListener('mouseover', () => { gInfoWindow.setContent(tipContent); gInfoWindow.open(gMap, marker); });
+    marker.addListener('mouseout',  () => gInfoWindow.close());
+    marker.addListener('click',     () => setState({ selected: cafe.name === appState.selected ? null : cafe.name }));
+    gMarkers.push(marker);
+  });
+  google.maps.event.trigger(gMap, 'resize');
+}
+
+function flyToRegion() {
+  if (!gMap) return;
+  if (appState.stateFilter === "NEARBY" && userLocation) {
+    gMap.panTo({ lat: userLocation.lat, lng: userLocation.lng });
+    gMap.setZoom(12);
+  } else {
+    const c = STATE_CENTERS[appState.stateFilter] || STATE_CENTERS.ALL;
+    gMap.panTo({ lat: c.lat, lng: c.lng });
+    gMap.setZoom(c.zoom);
+  }
+}
+
+// ── RENDER ──
+function setState(patch) { Object.assign(appState, patch); render(); }
+function setView(v) { setState({view:v}); }
+
+function render() {
+  renderPills();
+  renderBody();
+  renderDetail();
+}
+
+function renderPills() {
+  const nearby = appState.stateFilter === "NEARBY";
+  document.getElementById("location-pills").innerHTML =
+    `<button class="pill-cat${!nearby?" active":""}" onclick="setState({stateFilter:'ALL',selected:null})">All</button>` +
+    `<button class="pill-cat${nearby?" active":""}" onclick="requestNearby()">Nearby${nearby?' ('+nearbyRadius+'mi)':''}</button>`;
+
+  const youLabel = auth.user ? auth.user.name : "You";
+  document.getElementById("reviewer-pills").innerHTML = [["avg","Avg"],["you",youLabel]].map(([val,label]) =>
+    `<button class="pill${appState.reviewer===val?" active":""}" onclick="setState({reviewer:'${val}',selected:null})">${label}</button>`
+  ).join(" ");
+
+  const sel = document.getElementById("category-select");
+  if (sel) sel.value = appState.catFilter;
+
+  const navList = document.getElementById('nav-list');
+  const navMap  = document.getElementById('nav-map');
+  if (navList) navList.classList.toggle('active', appState.view === 'list');
+  if (navMap)  navMap.classList.toggle('active',  appState.view === 'map');
+}
+
+function renderBody() {
+  const lp = document.getElementById("list-pane"), mp = document.getElementById("map-pane");
+  if (appState.view === "list") {
+    lp.style.display = "block"; mp.style.display = "none";
+    lp.style.width = appState.selected ? "calc(100% - 360px)" : "100%";
+    renderList();
+  } else {
+    lp.style.display = "none"; mp.style.display = "block"; mp.style.flex = "1";
+    setTimeout(() => {
+      if (!gMapsReady) { document.getElementById('map').innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#8a7a55;font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:3px;">LOADING MAP...</div>'; return; }
+      const was = !!gMap; initMap();
+      google.maps.event.trigger(gMap, 'resize');
+      if (!was) flyToRegion();
+      updateMarkers();
+    }, 50);
+  }
+}
+
+function renderList() {
+  const lp = document.getElementById("list-pane");
+  const sorted = sortedCafes(), max = maxForCat();
+  if (!sorted.length) { lp.innerHTML = `<div class="empty-state"><div class="empty-icon">☕</div><div class="empty-text">No cafes match this filter</div></div>`; return; }
+  lp.innerHTML = sorted.map(cafe => {
+    const score = getScore(cafe, appState.reviewer, appState.catFilter);
+    const rank  = globalSorted.findIndex(c => c.name===cafe.name) + 1;
+    const isSel = appState.selected === cafe.name;
+    const col   = score != null ? ratingColor(score, max) : "#3a2a10";
+    const pct   = score != null ? (score/max)*100 : 0;
+    return `<div class="cafe-row${isSel?" selected":""}" onclick="toggleSelect('${cafe.name.replace(/'/g,"\\'")}')">
+      <div class="rank-num">#${rank}</div>
+      <div class="score-circle" style="border:2px solid ${col};color:${col};">${score!=null?score.toFixed(1):"—"}</div>
+      <div class="cafe-info">
+        <div class="cafe-name">${cafe.name}</div>
+        <div style="font-size:10px;color:#7a6a4a;margin-top:2px;">${cafe.subtitle}</div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col};"></div></div>
+        <div class="bar-max">of ${max}</div>
+      </div>
+      <div class="row-arrow">${isSel?"✕":"›"}</div>
+    </div>`;
+  }).join("");
+}
+
+function toggleSelect(name) { setState({selected: appState.selected===name ? null : name}); }
+
+function renderDetail() {
+  const pane = document.getElementById("detail-pane"), inner = document.getElementById("detail-inner");
+  if (!appState.selected) { pane.classList.remove("open"); return; }
+  pane.classList.add("open");
+  const cafe = cafes.find(c => c.name===appState.selected);
+  if (!cafe) return;
+  const rank      = globalSorted.findIndex(c => c.name===cafe.name) + 1;
+  const avg       = avgScore(cafe);
+  const avgCol    = ratingColor(avg, 35);
+  const myName    = auth.user?.name ?? null;
+  const myScore   = myName ? (cafe.scores[myName] ?? null) : null;
+
+  // Score cards: always avg, plus user's own score if they've reviewed
+  const scoreCards = [`<div class="scorer-card">
+    <div class="scorer-name">AVG</div>
+    <div class="scorer-score" style="color:${avgCol}">${avg > 0 ? avg.toFixed(1) : '—'}</div>
+    <div class="scorer-denom">/35</div>
+  </div>`];
+  if (myScore != null) {
+    scoreCards.push(`<div class="scorer-card">
+      <div class="scorer-name">YOU</div>
+      <div class="scorer-score" style="color:${ratingColor(myScore,35)}">${myScore.toFixed(1)}</div>
+      <div class="scorer-denom">/35</div>
+    </div>`);
+  }
+
+  // Category breakdown: avg bar + user's bar if they reviewed
+  const catHTML = Object.entries(cafe.categories).map(([cat, scores]) => {
+    const max = CATEGORY_MAX[cat];
+    const allVals = Object.values(scores).filter(v => v != null);
+    if (!allVals.length) return '';
+    const catAvg = allVals.reduce((a,b) => a+b, 0) / allVals.length;
+    const myVal  = myName ? (scores[myName] ?? null) : null;
+    const rows = [`<div class="cat-bar-row"><div class="cat-person">avg</div><div class="cat-track"><div class="cat-fill" style="width:${(catAvg/max)*100}%;background:${ratingColor(catAvg,max)};"></div></div><div class="cat-val">${catAvg.toFixed(1)}</div></div>`];
+    if (myVal != null) rows.push(`<div class="cat-bar-row"><div class="cat-person">you</div><div class="cat-track"><div class="cat-fill" style="width:${(myVal/max)*100}%;background:${ratingColor(myVal,max)};"></div></div><div class="cat-val">${myVal}</div></div>`);
+    return `<div class="cat-row">
+      <div class="cat-header"><span>${cat}</span><span class="cat-max">/${max}</span></div>
+      ${rows.join("")}
+    </div>`;
+  }).join("");
+
+  const myRemark = myName && cafe.remarks[myName] ? cafe.remarks[myName] : null;
+  const remarksHTML = myRemark
+    ? `<div class="notes-box"><div class="section-label">Your Note</div><div class="note-row"><span class="note-text">"${myRemark}"</span></div></div>`
+    : "";
+
+  let ctaHTML = "";
+  if (auth.user && !hasUserReviewed(cafe)) {
+    ctaHTML = `<div class="detail-review-cta"><p>You haven't reviewed ${cafe.name} yet.</p><button class="detail-review-cta-btn" onclick="openReview('${cafe.name.replace(/'/g,"\\'")}')">+ Leave a Review</button></div>`;
+  } else if (auth.user) {
+    ctaHTML = `<div style="margin-top:14px;"><button style="background:transparent;border:1px solid var(--border2);color:var(--cream-faint);border-radius:4px;padding:6px 14px;font-family:'DM Mono',monospace;font-size:10px;cursor:pointer;" onclick="openReview('${cafe.name.replace(/'/g,"\\'")}')">✎ Update your review</button></div>`;
+  }
+
+  inner.innerHTML = `
+    <button class="close-btn" onclick="setState({selected:null})">✕</button>
+    <div class="detail-rank">#${rank} overall</div>
+    <div class="detail-name">${cafe.name}</div>
+    <div class="detail-location">📍 ${cafe.subtitle}</div>
+    <div class="avg-score-wrap">
+      <span class="avg-score-num" style="color:${avgCol}">${avg > 0 ? avg.toFixed(1) : '—'}</span>
+      <span class="avg-score-denom">/35</span>
+      <span class="avg-score-label">avg total</span>
+    </div>
+    <div class="scorer-grid" style="grid-template-columns:repeat(${scoreCards.length},1fr);">
+      ${scoreCards.join("")}
+    </div>
+    <div class="section-label">Category Breakdown</div>
+    ${catHTML}${remarksHTML}${ctaHTML}`;
+}
+
+// ── REVIEW ──
+const REVIEW_CATS = [
+  {key:"Taste",     max:10, step:0.5},
+  {key:"Vibe",      max:10, step:0.5},
+  {key:"Cost",      max:10, step:0.5},
+  {key:"Wait Time", max:5,  step:0.5},
+  {key:"Bonus",     max:3,  step:1  },
+];
+
+let reviewState = { cafe:null, scores:{Taste:5,Vibe:5,Cost:5,"Wait Time":2.5,Bonus:0} };
+
+function hasUserReviewed(cafe) { return auth.user ? cafe.scores[auth.user.name] != null : false; }
+
+function openReview(cafeName) {
+  if (!auth.user) { alert("Please sign in to leave a review."); openAuth(); return; }
+  reviewState = { cafe:null, scores:{Taste:5,Vibe:5,Cost:5,"Wait Time":2.5,Bonus:0} };
+  document.getElementById('review-overlay').classList.add('open');
+  document.getElementById('review-search-section').style.display = 'block';
+  document.getElementById('new-cafe-section').style.display = 'none';
+  document.getElementById('selected-cafe-banner').classList.remove('show');
+  document.getElementById('scoring-section').classList.remove('show');
+  document.getElementById('review-search').value = '';
+  document.getElementById('search-dropdown').classList.remove('open');
+  document.getElementById('review-msg').textContent    = '';
+  document.getElementById('review-submit').textContent = 'Submit Review';
+  document.getElementById('review-submit').disabled    = false;
+  document.getElementById('review-modal-subtitle').textContent = 'Rate your coffee experience';
+  if (cafeName) { const cafe = cafes.find(c => c.name===cafeName); if (cafe) selectReviewCafe(cafe); }
+}
+
+function closeReview() { document.getElementById('review-overlay').classList.remove('open'); }
+
+function renderDropdown(localMatches, placePredictions) {
+  const dd = document.getElementById('search-dropdown');
+  let html = '';
+  if (localMatches.length) {
+    html += localMatches.map(c => `<div class="search-option" onclick="selectReviewCafe(cafes.find(x=>x.name==='${c.name.replace(/'/g,"\\'")}'))">
+      ${c.name} ${hasUserReviewed(c)?'<span style="color:var(--gold);font-size:9px;">✓ reviewed</span>':''}
+      <small>${c.subtitle}</small></div>`).join('');
+  }
+  if (placePredictions && placePredictions.length) {
+    if (localMatches.length) html += `<div style="padding:5px 14px;font-size:9px;letter-spacing:2px;color:var(--cream-faint);background:#111008;border-bottom:1px solid var(--border);">FROM GOOGLE</div>`;
+    placePredictions.forEach(p => {
+      const main = p.structured_formatting.main_text;
+      const sub  = p.structured_formatting.secondary_text || '';
+      const pid  = p.place_id;
+      const alreadyLocal = localMatches.some(c => c.name.toLowerCase() === main.toLowerCase());
+      if (!alreadyLocal) {
+        html += `<div class="search-option" onclick="selectGooglePlace('${pid}','${main.replace(/'/g,"\\'")}','${sub.replace(/'/g,"\\'")}')">
+          ${main}<small>${sub}</small></div>`;
+      }
+    });
+  }
+  if (!html) html = `<div class="search-option" style="color:var(--cream-faint);cursor:default;">No results found</div>`;
+  dd.innerHTML = html;
+  dd.classList.add('open');
+}
+
+function onReviewSearch(val) {
+  const dd = document.getElementById('search-dropdown');
+  if (!val.trim()) { dd.classList.remove('open'); return; }
+  const localMatches = cafes.filter(c => c.name.toLowerCase().includes(val.toLowerCase()) || c.subtitle.toLowerCase().includes(val.toLowerCase()));
+  if (gMapsReady && gAutoSvc) {
+    gAutoSvc.getPlacePredictions({ input: val, types: ['cafe','restaurant','bakery'] }, (predictions, status) => {
+      renderDropdown(localMatches, status === 'OK' ? predictions.slice(0, 6) : []);
+    });
+  } else {
+    renderDropdown(localMatches, null);
+  }
+}
+
+function selectGooglePlace(placeId, name, address) {
+  const existing = cafes.find(c =>
+    c.name.toLowerCase() === name.toLowerCase() ||
+    name.toLowerCase().includes(c.name.toLowerCase()) ||
+    c.name.toLowerCase().includes(name.toLowerCase())
+  );
+  if (existing) { selectReviewCafe(existing); return; }
+  if (gPlacesSvc) {
+    gPlacesSvc.getDetails({ placeId, fields: ['name','formatted_address','address_components'] }, (place, status) => {
+      const stateComp = status === 'OK' ? place?.address_components?.find(c => c.types.includes('administrative_area_level_1')) : null;
+      const stateAbbr = stateComp?.short_name || 'OTHER';
+      openNewCafeForm(status === 'OK' ? place.name : name);
+      document.getElementById('new-cafe-subtitle').value = status === 'OK' ? (place.formatted_address || address).replace(/, USA$/, '') : address;
+      document.getElementById('new-cafe-state').value = ['MN','WI','FL'].includes(stateAbbr) ? stateAbbr : 'OTHER';
+    });
+  } else {
+    openNewCafeForm(name);
+    document.getElementById('new-cafe-subtitle').value = address;
+  }
+}
+
+function selectReviewCafe(cafe) {
+  reviewState.cafe = cafe;
+  document.getElementById('search-dropdown').classList.remove('open');
+  document.getElementById('review-search-section').style.display = 'none';
+  document.getElementById('banner-name').textContent = cafe.name;
+  document.getElementById('banner-loc').textContent  = cafe.subtitle;
+  document.getElementById('selected-cafe-banner').classList.add('show');
+  const already = hasUserReviewed(cafe);
+  document.getElementById('review-modal-subtitle').textContent = already ? 'Update your existing review' : 'First time here — share your thoughts!';
+  if (already) {
+    REVIEW_CATS.forEach(cat => { const v = cafe.categories[cat.key]?.[auth.user.name]; if (v != null) reviewState.scores[cat.key] = v; });
+  }
+  document.getElementById('review-remarks').value = (already && cafe.remarks[auth.user.name]) ? cafe.remarks[auth.user.name] : '';
+  renderScoringSection();
+  document.getElementById('scoring-section').classList.add('show');
+  document.getElementById('review-submit').disabled = false;
+  updateTotalPreview();
+}
+
+function clearReviewCafe() {
+  reviewState.cafe = null;
+  document.getElementById('selected-cafe-banner').classList.remove('show');
+  document.getElementById('scoring-section').classList.remove('show');
+  document.getElementById('new-cafe-section').style.display = 'none';
+  document.getElementById('review-search-section').style.display = 'block';
+  document.getElementById('review-search').value = '';
+  document.getElementById('review-search').focus();
+}
+
+function renderScoringSection() {
+  document.getElementById('score-categories').innerHTML = REVIEW_CATS.map(cat => {
+    const val  = reviewState.scores[cat.key];
+    const col  = ratingColor(val, cat.max);
+    const ticks = [];
+    for (let i=0; i<=cat.max; i+=(cat.max<=5?1:2)) ticks.push(i);
+    const sk = cat.key.replace(' ','-');
+    return `<div class="score-category">
+      <div class="score-cat-header">
+        <span class="score-cat-name">${cat.key.toUpperCase()}</span>
+        <div style="display:flex;align-items:baseline;gap:6px;">
+          <span class="score-value-display" id="val-${sk}" style="color:${col}">${val%1===0?val+'.0':val}</span>
+          <span class="score-cat-max">/${cat.max}</span>
+        </div>
+      </div>
+      <div class="score-slider-row">
+        <input type="range" class="score-slider" id="slider-${sk}" min="0" max="${cat.max}" step="${cat.step}" value="${val}"
+          oninput="updateCatScore('${cat.key}',parseFloat(this.value))" style="--track-fill:${(val/cat.max)*100}%"/>
+      </div>
+      <div class="score-ticks">${ticks.map(t=>`<span>${t}</span>`).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+function updateCatScore(key, val) {
+  reviewState.scores[key] = val;
+  const sk  = key.replace(' ','-');
+  const cat = REVIEW_CATS.find(c => c.key===key);
+  const col = ratingColor(val, cat.max);
+  const el  = document.getElementById('val-'+sk);
+  if (el) { el.textContent = val%1===0?val+'.0':val; el.style.color=col; }
+  const sl = document.getElementById('slider-'+sk);
+  if (sl) sl.style.setProperty('--track-fill',(val/cat.max)*100+'%');
+  updateTotalPreview();
+}
+
+function updateTotalPreview() {
+  const total = Object.values(reviewState.scores).reduce((a,b)=>a+b,0);
+  const el = document.getElementById('total-num');
+  if (el) { el.textContent=total.toFixed(1); el.style.color=ratingColor(total,35); }
+}
+
+async function submitReview() {
+  if (!auth.user || !reviewState.cafe) return;
+  const btn     = document.getElementById('review-submit');
+  const msgEl   = document.getElementById('review-msg');
+  const scores  = {...reviewState.scores};
+  const remarks = document.getElementById('review-remarks').value.trim();
+  btn.disabled = true; btn.textContent = 'Saving...';
+  const { error } = await sb.from('reviews').upsert({
+    reviewer_name: auth.user.name,
+    user_id:       auth.user.id,
+    cafe_name:     reviewState.cafe.name,
+    taste:         scores.Taste,
+    vibe:          scores.Vibe,
+    cost:          scores.Cost,
+    wait_time:     scores["Wait Time"],
+    bonus:         scores.Bonus,
+    remarks:       remarks || null,
+    updated_at:    new Date().toISOString(),
+  }, { onConflict:'reviewer_name,cafe_name' });
+  if (error) {
+    msgEl.style.color = 'var(--red)'; msgEl.textContent = 'Error saving. Please try again.';
+    btn.disabled = false; btn.textContent = 'Submit Review'; return;
+  }
+  const total = Object.values(scores).reduce((a,b)=>a+b,0);
+  msgEl.style.color = 'var(--green)';
+  msgEl.textContent = `✓ Saved! ${reviewState.cafe.name}: ${total.toFixed(1)}/35`;
+  btn.textContent   = 'Saved!';
+  await loadReviews();
+  render();
+  setTimeout(closeReview, 1800);
+}
+
+// ── NEW CAFÉ ──
+function openNewCafeForm(prefillName) {
+  document.getElementById('review-search-section').style.display = 'none';
+  document.getElementById('search-dropdown').classList.remove('open');
+  document.getElementById('new-cafe-section').style.display = 'block';
+  document.getElementById('new-cafe-name').value    = prefillName || '';
+  document.getElementById('new-cafe-subtitle').value = '';
+  document.getElementById('new-cafe-msg').textContent = '';
+}
+
+function cancelNewCafe() {
+  document.getElementById('new-cafe-section').style.display = 'none';
+  document.getElementById('review-search-section').style.display = 'block';
+  document.getElementById('review-search').value = '';
+  document.getElementById('review-search').focus();
+}
+
+async function submitNewCafe() {
+  const name     = document.getElementById('new-cafe-name').value.trim();
+  const subtitle = document.getElementById('new-cafe-subtitle').value.trim();
+  const state    = document.getElementById('new-cafe-state').value;
+  const msgEl    = document.getElementById('new-cafe-msg');
+  if (!name || !subtitle) { msgEl.textContent = 'Please fill in name and location.'; return; }
+  if (cafes.find(c => c.name.toLowerCase() === name.toLowerCase())) { msgEl.textContent = 'A café with that name already exists.'; return; }
+  const { error } = await sb.from('user_cafes').insert({ name, subtitle, state, added_by: auth.user.id });
+  if (error) { msgEl.textContent = error.message; return; }
+  const newCafe = { name, subtitle, state, coords: null, scores: {}, categories: { Taste:{}, Vibe:{}, Cost:{}, "Wait Time":{}, Bonus:{} }, remarks: {} };
+  cafes.push(newCafe);
+  document.getElementById('new-cafe-section').style.display = 'none';
+  selectReviewCafe(newCafe);
+}
+
+// ── INIT ──
+async function init() {
+  loadGoogleMaps();
+  await initAuth();
+  await loadReviews();
+  updateAccountBtn();
+  document.getElementById('loading-overlay').classList.add('hidden');
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
